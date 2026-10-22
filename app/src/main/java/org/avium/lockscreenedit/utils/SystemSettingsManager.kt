@@ -78,7 +78,13 @@ object SystemSettingsManager {
 
     fun sendSettingsChangedBroadcast(context: Context) {
         Log.d(TAG, "Sending settings changed broadcast")
-        val intent = Intent(ACTION_SETTINGS_CHANGED)
+        // Android does not deliver an implicit broadcast reliably to a dynamically
+        // registered receiver in SystemUI. Keep the settings editor independent of
+        // receiver export policy by targeting SystemUI explicitly.
+        val intent = Intent(ACTION_SETTINGS_CHANGED).apply {
+            setPackage("com.android.systemui")
+            addFlags(Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND)
+        }
         context.sendBroadcast(intent)
     }
 
