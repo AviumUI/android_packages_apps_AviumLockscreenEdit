@@ -63,6 +63,7 @@ import androidx.navigation.NavController
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import org.avium.lockscreenedit.R
 import org.avium.lockscreenedit.viewmodel.LockscreenViewModel
+import org.avium.lockscreenedit.utils.SystemSettingsManager
 import kotlin.math.*
 
 @Composable
@@ -78,16 +79,17 @@ fun LockscreenEditScreen(
 
     val context = LocalContext.current
     
-    var hourColor by remember { mutableStateOf(Color.White) }
-    var minuteColor by remember { mutableStateOf(Color.White) }
-    var dayColor by remember { mutableStateOf(Color.White) }
-    var dotColor by remember { mutableStateOf(Color.White) }
+    val appearance = remember(styleId) { SystemSettingsManager.getAppearance(styleId) }
+    var hourColor by remember(styleId) { mutableStateOf(Color(appearance.hour)) }
+    var minuteColor by remember(styleId) { mutableStateOf(Color(appearance.minute)) }
+    var dayColor by remember(styleId) { mutableStateOf(Color(appearance.day)) }
+    var dotColor by remember(styleId) { mutableStateOf(Color(appearance.dot)) }
     var showHourColorPicker by remember { mutableStateOf(false) }
     var showMinuteColorPicker by remember { mutableStateOf(false) }
     var showDayColorPicker by remember { mutableStateOf(false) }
     var showDotColorPicker by remember { mutableStateOf(false) }
     var showBlurDialog by remember { mutableStateOf(false) }
-    var isBlurEnabled by remember { mutableStateOf(false) }
+    var isBlurEnabled by remember(styleId) { mutableStateOf(appearance.blur) }
     
     val currentTime = remember {
         val calendar = java.util.Calendar.getInstance()
@@ -239,10 +241,12 @@ fun LockscreenEditScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
             ) {
-                EditOption(
-                    text = stringResource(id = R.string.blur_clock),
-                    onClick = { showBlurDialog = true }
-                )
+                if (SystemSettingsManager.supportsBlur(styleId)) {
+                    EditOption(
+                        text = stringResource(id = R.string.blur_clock),
+                        onClick = { showBlurDialog = true }
+                    )
+                }
             }
         }
     }
