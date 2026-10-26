@@ -43,6 +43,35 @@ object SystemSettingsManager {
     private const val EXTRA_ZIP_PATH = "zip_path"
     private const val EXTRA_THEME_NAME = "theme_name"
 
+    data class ClockAppearance(
+        val hour: Int = android.graphics.Color.WHITE,
+        val minute: Int = android.graphics.Color.WHITE,
+        val day: Int = android.graphics.Color.WHITE,
+        val dot: Int = android.graphics.Color.WHITE,
+        val blur: Boolean = false,
+    )
+
+    // These styles create GlassClockManager views in SystemUI.
+    fun supportsBlur(styleId: Int): Boolean = styleId in setOf(2, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17)
+
+    fun getAppearance(styleId: Int): ClockAppearance {
+        if (getCurrentStyleId() != styleId) return ClockAppearance()
+        fun color(key: String, fallback: String = "FFFFFF"): Int {
+            val raw = SystemProperties.get(key, "").ifEmpty { fallback }
+            return try {
+                android.graphics.Color.parseColor(
+                    if (raw.matches(Regex("[0-9a-fA-F]{6}|[0-9a-fA-F]{8}"))) "#$raw" else raw
+                )
+            } catch (_: IllegalArgumentException) { android.graphics.Color.WHITE }
+        }
+        val base = SystemProperties.get(PROP_COLOR, "FFFFFF")
+        return ClockAppearance(
+            color(PROP_HOUR_COLOR, base), color(PROP_MINUTE_COLOR, base),
+            color(PROP_DAY_COLOR), color(PROP_DOT_COLOR),
+            supportsBlur(styleId) && base.equals("blur", ignoreCase = true),
+        )
+    }
+
     fun setEnabled(enabled: Boolean) {
         Log.d(TAG, "Setting lockscreen enabled to: $enabled")
         SystemProperties.set(PROP_ENABLED, enabled.toString())
@@ -95,6 +124,8 @@ object SystemSettingsManager {
         setHourColor("FFFFFF")
         setMinuteColor("FFFFFF")
         setClockColor("FFFFFF")
+        setDayColor("FFFFFF")
+        setDotColor("FFFFFF")
         sendSettingsChangedBroadcast(context)
     }
     
@@ -110,7 +141,7 @@ object SystemSettingsManager {
         setEnabled(true)
         setClockType(styleId)
         
-        if (isBlurEnabled) {
+        if (isBlurEnabled && supportsBlur(styleId)) {
             setClockColor("blur")
             setHourColor(hourColor)
             setMinuteColor(minuteColor)
