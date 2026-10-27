@@ -23,13 +23,28 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -50,58 +65,50 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import kotlin.math.absoluteValue
 import org.avium.lockscreenedit.R
 import org.avium.lockscreenedit.config.StyleConfig
 import org.avium.lockscreenedit.utils.SystemSettingsManager
 import org.avium.lockscreenedit.viewmodel.LockscreenViewModel
-import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LockscreenListScreen(
     navController: NavController,
     viewModel: LockscreenViewModel = viewModel(),
-    activity: ComponentActivity
+    activity: ComponentActivity,
 ) {
     val systemUiController = rememberSystemUiController()
-    LaunchedEffect(Unit) {
-        systemUiController.isSystemBarsVisible = false
-    }
+    LaunchedEffect(Unit) { systemUiController.isSystemBarsVisible = true }
 
     val context = LocalContext.current
 
     val initialPage = remember {
-        val currentStyleId = SystemSettingsManager.getCurrentStyleId()
+        val currentStyleId = SystemSettingsManager.getCurrentStyleId(context)
         val index = StyleConfig.availableStyles.indexOfFirst { it.id == currentStyleId }
         if (index >= 0) index else 0
     }
 
-    val pagerState = rememberPagerState(
-        initialPage = initialPage,
-        pageCount = { StyleConfig.getStyleCount() }
-    )
+    val pagerState =
+        rememberPagerState(initialPage = initialPage, pageCount = { StyleConfig.getStyleCount() })
 
-    val filePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            viewModel.importAndApplyCustomZip(context, it)
+    val filePickerLauncher =
+        rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri
+            ->
+            uri?.let { if (viewModel.importAndApplyCustomZip(context, it)) activity.finish() }
         }
-    }
 
     Scaffold(
         containerColor = Color.Black,
         topBar = {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
                     onClick = { activity.finish() },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
                 ) {
                     Text(text = stringResource(id = R.string.exit), color = Color.White)
                 }
@@ -111,32 +118,30 @@ fun LockscreenListScreen(
                         if (selectedStyle.id == 99) {
                             filePickerLauncher.launch(arrayOf("application/zip"))
                         } else {
-                            viewModel.onApply(context, selectedStyle.id)
-                            activity.finish() // Apply and exit
+                            if (viewModel.onApply(context, selectedStyle.id)) activity.finish()
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF007AFF)),
                 ) {
                     Text(
-                        text = if (viewModel.clockStyles[pagerState.currentPage].id == 99) {
-                            stringResource(id = R.string.custom_zip_import)
-                        } else {
-                            stringResource(id = R.string.apply)
-                        },
-                        color = Color.White
+                        text =
+                            if (viewModel.clockStyles[pagerState.currentPage].id == 99) {
+                                stringResource(id = R.string.custom_zip_import)
+                            } else {
+                                stringResource(id = R.string.apply)
+                            },
+                        color = Color.White,
                     )
                 }
             }
-        }
+        },
     ) { paddingValues ->
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -144,55 +149,55 @@ fun LockscreenListScreen(
                 text = stringResource(id = viewModel.clockStyles[pagerState.currentPage].nameResId),
                 color = Color.White,
                 fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 HorizontalPager(
                     state = pagerState,
                     contentPadding = PaddingValues(horizontal = if (isLandscape) 80.dp else 48.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) { page ->
                     val style = viewModel.clockStyles[page]
-                    val previewResId = if (isLandscape && style.id != 99) {
-                        getPadPreviewResource(style.previewResId)
-                    } else {
-                        style.previewResId
-                    }
+                    val previewResId =
+                        if (isLandscape && style.id != 99) {
+                            getPadPreviewResource(style.previewResId)
+                        } else {
+                            style.previewResId
+                        }
                     Box(
-                        modifier = Modifier
-                            .graphicsLayer {
-                                val pageOffset = (
-                                        (pagerState.currentPage - page) + pagerState
-                                            .currentPageOffsetFraction
-                                        ).absoluteValue
+                        modifier =
+                            Modifier.graphicsLayer {
+                                    val pageOffset =
+                                        ((pagerState.currentPage - page) +
+                                                pagerState.currentPageOffsetFraction)
+                                            .absoluteValue
 
-                                val scale = lerp(
-                                    start = 0.85f,
-                                    stop = 1f,
-                                    fraction = 1f - pageOffset.coerceIn(0f, 1f)
-                                )
-                                scaleX = scale
-                                scaleY = scale
+                                    val scale =
+                                        lerp(
+                                            start = 0.85f,
+                                            stop = 1f,
+                                            fraction = 1f - pageOffset.coerceIn(0f, 1f),
+                                        )
+                                    scaleX = scale
+                                    scaleY = scale
 
-                                alpha = lerp(
-                                    start = 0.5f,
-                                    stop = 1f,
-                                    fraction = 1f - pageOffset.coerceIn(0f, 1f)
-                                )
-                            }
-                            .fillMaxWidth()
-                            .aspectRatio(if (isLandscape) 19f/9f else 9f/19f)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color.Black)
+                                    alpha =
+                                        lerp(
+                                            start = 0.5f,
+                                            stop = 1f,
+                                            fraction = 1f - pageOffset.coerceIn(0f, 1f),
+                                        )
+                                }
+                                .fillMaxWidth()
+                                .aspectRatio(if (isLandscape) 19f / 9f else 9f / 19f)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(Color.Black)
                     ) {
                         if (style.id == 99) {
                             CustomZipPreview()
@@ -201,26 +206,24 @@ fun LockscreenListScreen(
                                 painter = painterResource(id = previewResId),
                                 contentDescription = stringResource(id = style.nameResId),
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(24.dp))
+                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)),
                             )
                         }
                         if (pagerState.currentPage == page && style.id != 99) {
                             Button(
                                 onClick = { navController.navigate("edit/${style.id}") },
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 24.dp),
+                                modifier =
+                                    Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
                                 shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.Black.copy(alpha = 0.5f)
-                                )
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = Color.Black.copy(alpha = 0.5f)
+                                    ),
                             ) {
                                 Text(
                                     text = stringResource(id = R.string.customize),
                                     color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                    modifier = Modifier.padding(horizontal = 16.dp),
                                 )
                             }
                         }
@@ -258,16 +261,14 @@ private fun getPadPreviewResource(phonePreviewResId: Int): Int {
 @Composable
 fun CustomZipPreview() {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-        contentAlignment = Alignment.Center
+        modifier = Modifier.fillMaxSize().background(Color.Black),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Default.Add,
             contentDescription = stringResource(id = R.string.custom_zip_import),
             tint = Color(0xFF007AFF),
-            modifier = Modifier.size(80.dp)
+            modifier = Modifier.size(80.dp),
         )
     }
 }

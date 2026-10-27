@@ -39,10 +39,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             LockScreenEditTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = Color.Black
-                ) {
+                Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
                     val navController = rememberNavController()
                     NavHost(navController = navController, startDestination = "list") {
                         composable("list") {
@@ -50,10 +47,10 @@ class MainActivity : ComponentActivity() {
                         }
                         composable(
                             "edit/{styleId}",
-                            arguments = listOf(navArgument("styleId") { type = NavType.IntType })
+                            arguments = listOf(navArgument("styleId") { type = NavType.IntType }),
                         ) { backStackEntry ->
                             val styleId = backStackEntry.arguments?.getInt("styleId") ?: 0
-                            LockscreenEditScreen(navController, styleId)
+                            LockscreenEditScreen(navController, styleId, onApplied = { finish() })
                         }
                     }
                 }
