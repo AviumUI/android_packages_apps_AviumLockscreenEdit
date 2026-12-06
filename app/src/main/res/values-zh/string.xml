@@ -45,6 +45,7 @@
     <string name="blur_effect">模糊效果</string>
     <string name="blur_description">开启后时钟将会有模糊效果</string>
     <string name="confirm">确定</string>
+    <string name="reset_default">还原默认</string>
     <string name="monday">星期一</string>
     <string name="tuesday">星期二</string>
     <string name="wednesday">星期三</string>
