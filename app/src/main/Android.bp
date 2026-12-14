@@ -34,7 +34,6 @@ android_app {
         "kotlin-stdlib",
         "kotlinx-coroutines-android",
         "kotlinx-coroutines-core",
-        "accompanist-systemuicontroller",
     ],
 
     overrides: [

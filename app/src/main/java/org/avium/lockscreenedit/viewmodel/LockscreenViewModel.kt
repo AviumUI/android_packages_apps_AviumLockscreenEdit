@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The AviumUI Project
+ * Copyright (C) 2025-2026 The AviumUI Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,8 +23,15 @@ import android.widget.Toast
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.avium.lockscreenedit.R
 import org.avium.lockscreenedit.config.StyleConfig
 import org.avium.lockscreenedit.utils.SystemSettingsManager
@@ -32,6 +39,9 @@ import org.avium.lockscreenedit.utils.SystemSettingsManager
 class LockscreenViewModel : ViewModel() {
 
     val clockStyles = StyleConfig.availableStyles
+
+    private val _isImporting = MutableStateFlow(false)
+    val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
 
     fun onApply(context: Context, styleId: Int): Boolean =
         saveSettings(context) { SystemSettingsManager.applySettings(context, styleId) }
@@ -76,33 +86,56 @@ class LockscreenViewModel : ViewModel() {
             )
         }
 
-    fun importAndApplyCustomZip(context: Context, uri: Uri): Boolean {
-        try {
-            val themeName =
-                getFileName(context, uri)?.let { name ->
-                    if (name.endsWith(".zip", ignoreCase = true)) {
-                        name.substring(0, name.length - 4)
-                    } else {
-                        name
-                    }
-                } ?: "custom_theme_${System.currentTimeMillis()}"
-
-            val cacheDir = context.cacheDir
-            val zipFile = File(cacheDir, "$themeName.zip")
-
-            context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                FileOutputStream(zipFile).use { outputStream -> inputStream.copyTo(outputStream) }
+    /**
+     * Imports and applies a custom theme ZIP off the main thread while updating [isImporting].
+     * Invokes [onResult] on the main thread when complete.
+     */
+    fun importAndApplyCustomZipAsync(
+        context: Context,
+        uri: Uri,
+        onResult: (Boolean) -> Unit,
+    ) {
+        if (_isImporting.value) return
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            _isImporting.value = true
+            val result = withContext(Dispatchers.IO) {
+                runCatching { copyAndApplyZip(appContext, uri) }
             }
+            _isImporting.value = false
+            result.fold(
+                onSuccess = {
+                    Toast.makeText(
+                            appContext,
+                            appContext.getString(R.string.custom_zip_apply_success),
+                            Toast.LENGTH_SHORT,
+                        )
+                        .show()
+                    onResult(true)
+                },
+                onFailure = { e ->
+                    Toast.makeText(
+                            appContext,
+                            appContext.getString(R.string.custom_zip_apply_failed) + ": ${e.message}",
+                            Toast.LENGTH_LONG,
+                        )
+                        .show()
+                    onResult(false)
+                },
+            )
+        }
+    }
 
-            SystemSettingsManager.applyCustomZipTheme(context, zipFile, themeName)
-
+    fun importAndApplyCustomZip(context: Context, uri: Uri): Boolean {
+        return try {
+            copyAndApplyZip(context, uri)
             Toast.makeText(
                     context,
                     context.getString(R.string.custom_zip_apply_success),
                     Toast.LENGTH_SHORT,
                 )
                 .show()
-            return true
+            true
         } catch (e: Exception) {
             Toast.makeText(
                     context,
@@ -110,7 +143,34 @@ class LockscreenViewModel : ViewModel() {
                     Toast.LENGTH_LONG,
                 )
                 .show()
-            return false
+            false
+        }
+    }
+
+    private fun copyAndApplyZip(context: Context, uri: Uri) {
+        val themeName =
+            getFileName(context, uri)?.let { name ->
+                if (name.endsWith(".zip", ignoreCase = true)) {
+                    name.substring(0, name.length - 4)
+                } else {
+                    name
+                }
+            } ?: "custom_theme_${System.currentTimeMillis()}"
+
+        val cacheDir = context.cacheDir
+        val zipFile = File(cacheDir, "$themeName.zip")
+
+        try {
+            val inputStream =
+                context.contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException(context.getString(R.string.custom_zip_invalid))
+            inputStream.use { input ->
+                FileOutputStream(zipFile).use { output -> input.copyTo(output) }
+            }
+            SystemSettingsManager.applyCustomZipTheme(context, zipFile, themeName)
+        } catch (e: Exception) {
+            zipFile.delete()
+            throw e
         }
     }
 

@@ -45,6 +45,7 @@
     <string name="blur_effect">模糊效果</string>
     <string name="blur_description">开启后时钟将会有模糊效果</string>
     <string name="confirm">确定</string>
+    <string name="reset_default">还原默认</string>
     <string name="monday">星期一</string>
     <string name="tuesday">星期二</string>
     <string name="wednesday">星期三</string>
@@ -78,4 +79,26 @@
     <string name="custom_zip_apply_success">正在解析文件应用，请稍后</string>
     <string name="custom_zip_apply_failed">应用主题失败</string>
     <string name="custom_zip_invalid">无效的ZIP文件</string>
+    <string name="current_style">当前使用</string>
+    <string name="brightness">亮度</string>
+    <string name="opacity">不透明度</string>
+    <string name="preset_colors">快捷配色</string>
+    <string name="importing_theme">正在导入主题…</string>
+    <string name="tap_clock_to_edit">点击时钟元素或下方选项进行自定义</string>
+    <string name="custom_zip_tap_hint">点击选择 ZIP 主题包导入</string>
+    <string name="hour_color_short">小时</string>
+    <string name="minute_color_short">分钟</string>
+    <string name="day_color_short">日期</string>
+    <string name="dot_color_short">冒号</string>
+    <string name="apply_to_all">应用到全部</string>
+    <string name="category_art">艺术</string>
+    <string name="category_tall">拉长</string>
+    <string name="category_classic">经典</string>
+    <string name="category_apple">果系</string>
+    <string name="category_music">音乐</string>
+    <string name="category_custom">自定义</string>
+    <string name="variant_tall_standard">标准高度</string>
+    <string name="variant_tall_extra">超长拉升</string>
+    <string name="variant_layout_stacked">上下叠排</string>
+    <string name="variant_layout_aligned">水平平齐</string>
 </resources>

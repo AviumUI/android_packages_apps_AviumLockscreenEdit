@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The AviumUI Project
+ * Copyright (C) 2025-2026 The AviumUI Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,10 +20,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,9 +46,45 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             LockScreenEditTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
                     val navController = rememberNavController()
-                    NavHost(navController = navController, startDestination = "list") {
+                    NavHost(
+                        navController = navController,
+                        startDestination = "list",
+                        enterTransition = {
+                            slideInHorizontally(
+                                initialOffsetX = { fullWidth -> fullWidth / 6 },
+                                animationSpec = tween(durationMillis = 320),
+                            ) + fadeIn(animationSpec = tween(durationMillis = 260)) +
+                                scaleIn(
+                                    initialScale = 0.96f,
+                                    animationSpec = tween(durationMillis = 320),
+                                )
+                        },
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(durationMillis = 180)) +
+                                scaleOut(
+                                    targetScale = 0.96f,
+                                    animationSpec = tween(durationMillis = 260),
+                                )
+                        },
+                        popEnterTransition = {
+                            fadeIn(animationSpec = tween(durationMillis = 240)) +
+                                scaleIn(
+                                    initialScale = 0.96f,
+                                    animationSpec = tween(durationMillis = 280),
+                                )
+                        },
+                        popExitTransition = {
+                            slideOutHorizontally(
+                                targetOffsetX = { fullWidth -> fullWidth / 6 },
+                                animationSpec = tween(durationMillis = 260),
+                            ) + fadeOut(animationSpec = tween(durationMillis = 200))
+                        },
+                    ) {
                         composable("list") {
                             LockscreenListScreen(navController, activity = this@MainActivity)
                         }
@@ -50,7 +93,11 @@ class MainActivity : ComponentActivity() {
                             arguments = listOf(navArgument("styleId") { type = NavType.IntType }),
                         ) { backStackEntry ->
                             val styleId = backStackEntry.arguments?.getInt("styleId") ?: 0
-                            LockscreenEditScreen(navController, styleId, onApplied = { finish() })
+                            LockscreenEditScreen(
+                                navController = navController,
+                                styleId = styleId,
+                                onApplied = { finish() },
+                            )
                         }
                     }
                 }
