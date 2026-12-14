@@ -50,6 +50,7 @@
     <string name="customize">Customize</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
+    <string name="reset_default">Restore default</string>
 
     <!-- Wallpaper -->
     <string name="wallpaper">Wallpaper</string>
@@ -99,4 +100,27 @@
 
     <!-- Date Format -->
     <string name="date_format">%1$s%2$d %3$s</string>
+
+    <!-- Expressive UI -->
+    <string name="current_style">Current</string>
+    <string name="brightness">Brightness</string>
+    <string name="preset_colors">Quick Colors</string>
+    <string name="importing_theme">Importing theme…</string>
+    <string name="tap_clock_to_edit">Tap clock elements or options below</string>
+    <string name="custom_zip_tap_hint">Tap to select a ZIP theme package</string>
+    <string name="hour_color_short">Hour</string>
+    <string name="minute_color_short">Minute</string>
+    <string name="day_color_short">Date</string>
+    <string name="dot_color_short">Colon</string>
+    <string name="apply_to_all">Apply to all</string>
+    <string name="category_art">Editorial</string>
+    <string name="category_tall">Stretched</string>
+    <string name="category_classic">Classic</string>
+    <string name="category_apple">Modern</string>
+    <string name="category_music">Music</string>
+    <string name="category_custom">Custom</string>
+    <string name="variant_tall_standard">Tall</string>
+    <string name="variant_tall_extra">Extra Tall</string>
+    <string name="variant_layout_stacked">Stacked</string>
+    <string name="variant_layout_aligned">Aligned</string>
 </resources>
