@@ -114,6 +114,49 @@ class LockscreenViewModel : ViewModel() {
         }
     }
 
+    private fun copyAndApplyZip(context: Context, uri: Uri) {
+        val themeName = sanitizeThemeName(getFileName(context, uri))
+        val zipFile = File.createTempFile("lockscreen_theme_", ".zip", context.cacheDir)
+
+        try {
+            val inputStream =
+                context.contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException(context.getString(R.string.custom_zip_invalid))
+            inputStream.use { input ->
+                FileOutputStream(zipFile).use { output -> input.copyTo(output) }
+            }
+            SystemSettingsManager.applyCustomZipTheme(context, zipFile, themeName)
+        } finally {
+            zipFile.delete()
+        }
+    }
+
+    private fun sanitizeThemeName(rawName: String?): String {
+        val cleaned =
+            rawName
+                ?.substringAfterLast('/')
+                ?.substringAfterLast('\\')
+                ?.filterNot { it.isISOControl() }
+                ?.let { name ->
+                    if (name.endsWith(".zip", ignoreCase = true)) {
+                        name.substring(0, name.length - 4)
+                    } else {
+                        name
+                    }
+                }
+                ?.replace(Regex("[/\\\\:]"), "")
+                ?.replace(Regex("\\.{2,}"), "")
+                ?.trim()
+                ?.trim('.')
+                ?.take(MAX_THEME_NAME_LENGTH)
+                ?.trim()
+        return if (cleaned.isNullOrBlank()) {
+            "custom_theme_${System.currentTimeMillis()}"
+        } else {
+            cleaned
+        }
+    }
+
     private fun getFileName(context: Context, uri: Uri): String? {
         var result: String? = null
         if (uri.scheme == "content") {
@@ -130,5 +173,9 @@ class LockscreenViewModel : ViewModel() {
             result = uri.lastPathSegment
         }
         return result
+    }
+
+    private companion object {
+        private const val MAX_THEME_NAME_LENGTH = 64
     }
 }

@@ -26,6 +26,16 @@ object SystemSettingsManager {
     // A single provider write commits the complete appearance; SystemUI never sees
     // a partially written style, and settings remain isolated between users.
     private const val CONFIG = "avium_custom_lockscreen_config"
+    private val APPEARANCE_KEYS =
+        arrayOf(
+            "color",
+            "hour_color",
+            "minute_color",
+            "day_color",
+            "weekday_color",
+            "month_color",
+            "dot_color",
+        )
 
     data class ClockAppearance(
         val hour: Int = android.graphics.Color.WHITE,
@@ -94,6 +104,24 @@ object SystemSettingsManager {
         )
     }
 
+    private fun snapshotAppearance(config: JSONObject): JSONObject {
+        val styles = config.optJSONObject("styles") ?: JSONObject()
+        val prevType = config.optInt("type", -1)
+        if (prevType >= 0) {
+            val previous = JSONObject()
+            for (key in APPEARANCE_KEYS) {
+                if (config.has(key) && !config.isNull(key)) {
+                    previous.put(key, config.get(key))
+                }
+            }
+            if (previous.length() > 0) {
+                styles.put(prevType.toString(), previous)
+            }
+        }
+        config.put("styles", styles)
+        return styles
+    }
+
     fun applyCustomColors(
         context: Context,
         styleId: Int,
@@ -104,12 +132,8 @@ object SystemSettingsManager {
         isBlurEnabled: Boolean,
     ) {
         val config = readConfig(context)
-        val styles = config.optJSONObject("styles") ?: JSONObject()
         // Preserve the outgoing style before switching to another one.
-        if (config.has("type")) {
-            val previous = JSONObject(config.toString()).apply { remove("styles") }
-            styles.put(config.getInt("type").toString(), previous)
-        }
+        val styles = snapshotAppearance(config)
         val appearance =
             JSONObject().apply {
                 put("color", if (isBlurEnabled && supportsBlur(styleId)) "blur" else "FFFFFF")
@@ -138,6 +162,7 @@ object SystemSettingsManager {
         sourceFile.copyTo(destFile)
         val config =
             readConfig(context).apply {
+                snapshotAppearance(this)
                 put("enabled", true)
                 put("type", 19)
                 put("theme_zip_path", destFile.absolutePath)
