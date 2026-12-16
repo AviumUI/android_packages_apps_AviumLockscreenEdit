@@ -26,6 +26,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.system.Os
 import android.system.OsConstants
+import android.util.LruCache
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -216,23 +217,27 @@ private data class DigitAssetSet(
  */
 private object SystemUiAssetCache {
     private const val SYSTEMUI_PKG = "com.android.systemui"
-    private val bitmapCache = HashMap<String, ImageBitmap?>()
-    private val digitSetCache = HashMap<Int, DigitAssetSet?>()
+    private const val MAX_BITMAP_CACHE_KB = 10 * 1024
+    private const val MAX_DIGIT_SET_CACHE_ENTRIES = 3
+
+    private val bitmapCache = object : LruCache<String, Bitmap>(MAX_BITMAP_CACHE_KB) {
+        override fun sizeOf(key: String, value: Bitmap): Int =
+            (value.allocationByteCount / 1024).coerceAtLeast(1)
+    }
+    private val digitSetCache = LruCache<Int, DigitAssetSet>(MAX_DIGIT_SET_CACHE_ENTRIES)
     private val fontCache = HashMap<String, FontFamily?>()
 
     @Volatile
     private var cachedSysUiContext: Context? = null
 
-    fun peekDigitSet(styleId: Int): DigitAssetSet? = synchronized(digitSetCache) {
-        digitSetCache[styleId]
-    }
+    fun peekDigitSet(styleId: Int): DigitAssetSet? = digitSetCache.get(styleId)
 
     fun peekFontFamily(fontName: String): FontFamily? = synchronized(fontCache) {
         fontCache[fontName]
     }
 
     fun peekDrawableBitmap(drawableName: String, maxSidePx: Int = 360): ImageBitmap? =
-        synchronized(bitmapCache) { bitmapCache["$drawableName@$maxSidePx"] }
+        bitmapCache.get("$drawableName@$maxSidePx")?.asImageBitmap()
 
     private fun getSysUiContext(context: Context): Context? {
         cachedSysUiContext?.let { return it }
@@ -247,9 +252,7 @@ private object SystemUiAssetCache {
 
     fun loadDrawableBitmap(context: Context, drawableName: String, maxSidePx: Int = 360): ImageBitmap? {
         val key = "$drawableName@$maxSidePx"
-        synchronized(bitmapCache) {
-            if (bitmapCache.containsKey(key)) return bitmapCache[key]
-        }
+        bitmapCache.get(key)?.let { return it.asImageBitmap() }
         val sysUi = getSysUiContext(context) ?: return null
         val res = sysUi.resources
         val id = res.getIdentifier(drawableName, "drawable", SYSTEMUI_PKG)
@@ -263,10 +266,10 @@ private object SystemUiAssetCache {
         } else {
             null
         }
-        synchronized(bitmapCache) {
-            bitmapCache[key] = result
+        if (result != null) {
+            bitmapCache.put(key, result)
         }
-        return result
+        return result?.asImageBitmap()
     }
 
     fun loadFontFamily(context: Context, fontName: String): FontFamily? {
@@ -295,9 +298,7 @@ private object SystemUiAssetCache {
     }
 
     fun loadDigitSet(context: Context, styleId: Int): DigitAssetSet? {
-        synchronized(digitSetCache) {
-            if (digitSetCache.containsKey(styleId)) return digitSetCache[styleId]
-        }
+        digitSetCache.get(styleId)?.let { return it }
         val names: List<String>
         var colonName: String? = null
         var defaultRatio = 0.65f
@@ -370,13 +371,11 @@ private object SystemUiAssetCache {
             colon = colon,
             aspectRatio = computedRatio,
         )
-        synchronized(digitSetCache) {
-            digitSetCache[styleId] = assetSet
-        }
+        digitSetCache.put(styleId, assetSet)
         return assetSet
     }
 
-    private fun renderDrawableToBitmap(drawable: Drawable, maxSidePx: Int): ImageBitmap {
+    private fun renderDrawableToBitmap(drawable: Drawable, maxSidePx: Int): Bitmap {
         val iw = drawable.intrinsicWidth.takeIf { it > 0 } ?: 180
         val ih = drawable.intrinsicHeight.takeIf { it > 0 } ?: 240
         val scale = maxSidePx.toFloat() / max(iw, ih).toFloat()
@@ -386,7 +385,7 @@ private object SystemUiAssetCache {
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, targetW, targetH)
         drawable.draw(canvas)
-        return bitmap.asImageBitmap()
+        return bitmap
     }
 }
 

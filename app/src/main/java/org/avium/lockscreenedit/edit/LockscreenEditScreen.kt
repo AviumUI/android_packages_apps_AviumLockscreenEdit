@@ -117,6 +117,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -167,11 +168,15 @@ fun LockscreenEditScreen(
     val initialAppearance = remember(styleId) {
         SystemSettingsManager.getAppearance(context, styleId)
     }
-    var hourColor by remember(styleId) { mutableStateOf(Color(initialAppearance.hour)) }
-    var minuteColor by remember(styleId) { mutableStateOf(Color(initialAppearance.minute)) }
-    var dayColor by remember(styleId) { mutableStateOf(Color(initialAppearance.day)) }
-    var dotColor by remember(styleId) { mutableStateOf(Color(initialAppearance.dot)) }
-    var isBlurEnabled by remember(styleId) { mutableStateOf(initialAppearance.blur) }
+    var hourColorArgb by rememberSaveable(styleId) { mutableIntStateOf(initialAppearance.hour) }
+    var minuteColorArgb by rememberSaveable(styleId) { mutableIntStateOf(initialAppearance.minute) }
+    var dayColorArgb by rememberSaveable(styleId) { mutableIntStateOf(initialAppearance.day) }
+    var dotColorArgb by rememberSaveable(styleId) { mutableIntStateOf(initialAppearance.dot) }
+    val hourColor = Color(hourColorArgb)
+    val minuteColor = Color(minuteColorArgb)
+    val dayColor = Color(dayColorArgb)
+    val dotColor = Color(dotColorArgb)
+    var isBlurEnabled by rememberSaveable(styleId) { mutableStateOf(initialAppearance.blur) }
     var activeTarget by remember { mutableStateOf<ClockColorTarget?>(null) }
 
     // Live updating clock preview
@@ -397,28 +402,30 @@ fun LockscreenEditScreen(
             initialColor = initialColor,
             defaultColor = Color.White,
             onColorSelected = { selected ->
+                val selectedArgb = selected.toArgb()
                 when (currentTarget) {
                     ClockColorTarget.Hour -> {
-                        hourColor = selected
+                        hourColorArgb = selectedArgb
                         isBlurEnabled = false
                     }
                     ClockColorTarget.Minute -> {
-                        minuteColor = selected
+                        minuteColorArgb = selectedArgb
                         isBlurEnabled = false
                     }
-                    ClockColorTarget.Day -> dayColor = selected
+                    ClockColorTarget.Day -> dayColorArgb = selectedArgb
                     ClockColorTarget.Dot -> {
-                        dotColor = selected
+                        dotColorArgb = selectedArgb
                         isBlurEnabled = false
                     }
                 }
                 activeTarget = null
             },
             onApplyToAll = { selected ->
-                hourColor = selected
-                minuteColor = selected
-                dayColor = selected
-                dotColor = selected
+                val selectedArgb = selected.toArgb()
+                hourColorArgb = selectedArgb
+                minuteColorArgb = selectedArgb
+                dayColorArgb = selectedArgb
+                dotColorArgb = selectedArgb
                 isBlurEnabled = false
                 activeTarget = null
             },
@@ -1507,9 +1514,9 @@ private fun ExpressiveColorWheel(
     modifier: Modifier = Modifier,
     onHueSaturationChanged: (hue: Float, saturation: Float) -> Unit,
 ) {
-    fun handleTouch(offset: Offset, width: Float, height: Float) {
+    fun Density.handleTouch(offset: Offset, width: Float, height: Float) {
         val center = Offset(width / 2f, height / 2f)
-        val radius = min(width, height) / 2f
+        val radius = min(width, height) / 2f - 6.dp.toPx()
         if (radius <= 0f) return
 
         val dx = offset.x - center.x
