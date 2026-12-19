@@ -50,6 +50,7 @@
     <string name="customize">Customize</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
+    <string name="reset_default">Restore default</string>
 
     <!-- Wallpaper -->
     <string name="wallpaper">Wallpaper</string>
