@@ -31,13 +31,9 @@ LockscreenStyle(
 - **文件命名规范**：建议使用统一的命名规范以便管理
 - **预览图质量**：预览图应该清晰地展示样式特点
 
-## 系统属性说明
+## 设置存储
 
-当用户选择样式时，系统会设置以下属性：
-- `persist.avium.customlockscreen.enable`: true/false 启用状态
-- `persist.avium.customlockscreen.type`: 样式类型 ID (1, 2, 3...)
-- `persist.avium.customlockscreen.color`: 总体颜色 (FFFFFF 或 "blur")
-- `persist.avium.customlockscreen.hour.color`: 小时颜色 (16进制)
-- `persist.avium.customlockscreen.minute.color`: 分钟颜色 (16进制)
-
-## 完成！
+使用当前用户的 `Settings.Secure` 键 `avium_custom_lockscreen_config` 保存 JSON 配置。
+一次写入提交启用状态、样式 ID、颜色和模糊选项，SystemUI 通过 ContentObserver 刷新。
+`styles` 保存各样式的外观，重新选择样式不会清空已保存的颜色。
+不再使用 setprop 或设置变更广播；旧版本系统属性仅由 SystemUI 为主用户首次迁移。
