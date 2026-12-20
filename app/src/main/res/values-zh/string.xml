@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">LockScreenEdit</string>
+    <string name="app_name">锁屏样式编辑</string>
     <string name="lockscreen_style_title">圆润何时</string>
     <string name="lockscreen_style_magazine">平齐何时</string>
     <string name="lockscreen_style_vertical">竖文何时</string>

@@ -1,6 +1,6 @@
 <resources>
     <!-- App Info -->
-    <string name="app_name">LockScreenEdit</string>
+    <string name="app_name">Lockscreen Editor</string>
 
     <!-- Style Titles -->
     <string name="lockscreen_style_title">Round time</string>
