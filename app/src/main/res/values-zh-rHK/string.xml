@@ -15,7 +15,7 @@
      limitations under the License.
 -->
 <resources>
-    <string name="app_name">LockScreenEdit</string>
+    <string name="app_name">鎖屏樣式編輯</string>
     <string name="lockscreen_style_title">圓潤何時</string>
     <string name="lockscreen_style_magazine">平齊何時</string>
     <string name="lockscreen_style_vertical">豎文何時</string>
