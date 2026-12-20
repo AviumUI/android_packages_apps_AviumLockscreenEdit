@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c85aecd7_158d9f7e",
+        "filename": "app/src/main/java/org/avium/lockscreenedit/viewmodel/LockscreenViewModel.kt",
+        "patchSetId": 2
+      },
+      "lineNbr": 91,
+      "author": {
+        "id": 1000000
+      },
+      "writtenOn": "2026-12-20T10:38:15Z",
+      "side": 1,
+      "message": "importAndApplyCustomZip() 未调用下方新增的 copyAndApplyZip() / sanitizeThemeName()，仍直接将未清洗的 themeName 拼入 File(cacheDir, \"$themeName.zip\")，存在路径遍历风险且异常时泄漏临时文件、openInputStream 返回 null 时未抛出 custom_zip_invalid；请改为直接委托 copyAndApplyZip(context, uri)。",
+      "revId": "2658a0aa9fe3877233e873b63cf1d182181f4b32",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
